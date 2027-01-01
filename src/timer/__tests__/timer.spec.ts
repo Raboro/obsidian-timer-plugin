@@ -48,6 +48,20 @@ test('Update Timer should produce correct update', () => {
   expect(timer.isFinished()).toBeTrue();
 });
 
+test('Delayed ticks can cross both minute and hour boundaries', () => {
+  const timer = Timer.set('01:01:10');
+  timer.elapse(3622);
+  timerShouldBe(timer, '00:00:48');
+  expect(timer.isFinished()).toBeFalse();
+});
+
+test('A callback arriving after the deadline stops at zero', () => {
+  const timer = Timer.set('00:30:00');
+  timer.elapse(1801);
+  timerShouldBe(timer, '00:00:00');
+  expect(timer.isFinished()).toBeTrue();
+});
+
 test('Get access to Timer should be DTO', () => {
   const timer = new Timer();
   const dto = timer.access();
