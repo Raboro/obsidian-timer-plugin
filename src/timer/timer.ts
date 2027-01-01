@@ -237,6 +237,17 @@ export default class Timer {
     return false;
   }
 
+  elapse(seconds: number): void {
+    const total =
+      Number(this.hours) * 3600 +
+      Number(this.minutes) * 60 +
+      Number(this.seconds);
+    const remaining = Math.max(0, total - seconds);
+    this.hours = String(Math.floor(remaining / 3600)).padStart(2, '0');
+    this.minutes = String(Math.floor((remaining % 3600) / 60)).padStart(2, '0');
+    this.seconds = String(remaining % 60).padStart(2, '0');
+  }
+
   isFinished(): boolean {
     return (
       this.hours === '00' && this.minutes === '00' && this.seconds === '00'

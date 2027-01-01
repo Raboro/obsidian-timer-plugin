@@ -27,24 +27,31 @@ export default function TimerUi({
     return timerValue ?? new Timer();
   };
 
-  const [timer, setTimer] = useState(getStartState());
+  const timerRef = useRef(getStartState());
+  const [clock, setClock] = useState(() => timerRef.current.access());
   const [timerExpired, setTimerExpired] = useState(false);
   const [switchControlButtons, setSwitchControlButtons] = useState(false);
   const intervalIdRef = useRef<NodeJS.Timeout | null>(null);
 
   const updateTimer = (update: string) => {
-    timer.updateTimer(update);
-    setTimer(new Timer(timer));
+    timerRef.current.updateTimer(update);
+    setClock(timerRef.current.access());
   };
 
   const startTimer = () => {
+    const timer = timerRef.current;
     if (timer.isFinished()) return false;
     setSwitchControlButtons(false);
     if (intervalIdRef.current) clearInterval(intervalIdRef.current);
     statusBarItem.setText(timer.toString());
+    let lastTick = performance.now();
     intervalIdRef.current = setInterval(() => {
-      timer.updateTimer('-1s');
-      setTimer(new Timer(timer));
+      // Background tabs can delay callbacks. Keep the fractional second for the next tick.
+      const elapsed = Math.floor((performance.now() - lastTick) / 1000);
+      if (elapsed < 1) return;
+      lastTick += elapsed * 1000;
+      timer.elapse(elapsed);
+      setClock(timer.access());
       statusBarItem.setText(timer.toString());
       if (timer.isFinished() && intervalIdRef.current) {
         clearInterval(intervalIdRef.current);
@@ -61,7 +68,8 @@ export default function TimerUi({
   const resetTimer = () => {
     if (intervalIdRef.current) {
       clearInterval(intervalIdRef.current);
-      setTimer(new Timer());
+      timerRef.current = new Timer();
+      setClock(timerRef.current.access());
       setTimerExpired(false);
     }
   };
@@ -95,7 +103,7 @@ export default function TimerUi({
 
   return (
     <>
-      <ClockUi timer={timer.access()} />
+      <ClockUi timer={clock} />
       <TimerButtonsUi updateTimer={updateTimer} />
       <ControlButtonsUi
         resetTimer={resetTimer}
